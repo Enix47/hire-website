@@ -57,7 +57,7 @@
   "djm900": {
     "kind": "item",
     "cat": "dj",
-    "name": "Pioneer DJM-900NXS2",
+    "name": "Pioneer DJM-900NXS",
     "blurb": "Four-channel mixer, the previous club standard.",
     "rates": {
       "night": 95,
@@ -66,7 +66,7 @@
     },
     "bond": 400,
     "kit": [
-      "DJM-900NXS2 mixer",
+      "DJM-900NXS mixer",
       "IEC power cable",
       "RCA cables",
       "Road case"
@@ -502,11 +502,11 @@
     "kind": "package",
     "cat": "packages",
     "name": "Club Booth",
-    "blurb": "Two CDJ-3000s, a DJM-A9 and a booth monitor. The club setup at home.",
+    "blurb": "Two CDJ-3000s and a DJM-900NXS in one UDG flight case. The club setup, anywhere.",
     "rates": {
-      "night": 360,
-      "weekend": 540,
-      "week": 1080
+      "night": 350,
+      "weekend": 525,
+      "week": 1050
     },
     "bond": 1000,
     "components": [
@@ -515,18 +515,14 @@
         "qty": 2
       },
       {
-        "id": "djma9",
-        "qty": 1
-      },
-      {
-        "id": "zlx12",
+        "id": "djm900",
         "qty": 1
       }
     ],
     "kit": [
       "2× Pioneer CDJ-3000",
-      "Pioneer DJM-A9 mixer",
-      "EV ZLX-12P booth monitor",
+      "Pioneer DJM-900NXS mixer",
+      "UDG flight case",
       "Pro DJ Link, RCA and power cables",
       "Power board"
     ],
