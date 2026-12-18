@@ -491,12 +491,18 @@ function rail(est,s,e,ok,count){
     <label class="field" for="name"><span>Name</span><input type="text" id="name" data-d="name" autocomplete="name" value="${esc(dv('name'))}"></label>
     <div class="grid2"><label class="field" for="mobile"><span>Mobile</span><input type="tel" id="mobile" data-d="mobile" autocomplete="tel" placeholder="04xx xxx xxx" value="${esc(dv('mobile'))}"></label>
     <label class="field" for="email"><span>Email</span><input type="email" id="email" data-d="email" autocomplete="email" value="${esc(dv('email'))}"></label></div>
+    <label class="field" for="insta"><span>Instagram or brand handle <small>(optional)</small></span><input type="text" id="insta" data-d="insta" placeholder="@yourname" value="${esc(dv('insta'))}"></label>
     ${dv('fulfil')!=='pickup'?`<label class="field" for="suburb"><span>Delivery suburb</span><input type="text" id="suburb" data-d="suburb" value="${esc(dv('suburb'))}" placeholder="e.g. West End"></label>`:''}
-    ${dv('fulfil')==='setup'?`<label class="field" for="venue"><span>Indoor or outdoor?</span><select id="venue" data-d="venue">${opt('venue',['','Indoor','Outdoor','Both'],'Choose')}</select></label>`:''}
-    <div class="grid2"><label class="field" for="event"><span>Event type <small>(optional)</small></span><select id="event" data-d="event">${opt('event',['','House party','18th / 21st','Wedding','Corporate','Club or bar','Practice at home','Other'],'Choose')}</select></label>
+    <div class="grid2"><label class="field" for="venue"><span>Indoor or outdoor?</span><select id="venue" data-d="venue" data-r>${opt('venue',['','Indoor','Outdoor, covered','Outdoor, not covered'],'Choose')}</select></label>
+    <label class="field" for="venuename"><span>Venue name <small>(optional)</small></span><input type="text" id="venuename" data-d="venuename" placeholder="e.g. a bar, or Home" value="${esc(dv('venuename'))}"></label></div>
+    ${dv('venue')==='Outdoor, not covered'?`<div class="flag">The decks need cover from sun and rain. We'll talk through a cover plan before we can quote.</div>`:''}
+    <div class="grid2"><label class="field" for="event"><span>Event type <small>(optional)</small></span><select id="event" data-d="event">${opt('event',['','House party','18th / 21st','Brand or collective event','Club or bar night','Warehouse party','Wedding','Corporate','Practice at home','Other'],'Choose')}</select></label>
     <label class="field" for="guests"><span>Guests <small>(optional)</small></span><input type="number" id="guests" data-d="guests" min="1" inputmode="numeric" value="${esc(dv('guests'))}"></label></div>
     ${club?`<label class="field" for="exp"><span>Your experience with club gear</span><select id="exp" data-d="exp">${opt('exp',['','I play CDJs regularly','Some experience','Beginner: show me at handover','I need a tech on the night'],'Choose')}</select></label>`:''}
+    <label class="field" for="heard"><span>How did you hear about us? <small>(optional)</small></span><select id="heard" data-d="heard">${opt('heard',['','Instagram','TikTok','Google','Facebook Marketplace or Gumtree','Friend or another DJ','Venue or promoter','Other'],'Choose')}</select></label>
     <label class="field" for="notes"><span>Anything we should know? <small>(optional)</small></span><textarea id="notes" data-d="notes">${esc(dv('notes'))}</textarea></label>
+    <div class="box small"><b>Bond and ID</b><p>Booking needs a ${Math.round(st().depositPct*100)}% deposit to hold your dates. The balance and a ${money(est.bond)} bond are due before pickup. The bond is a card hold, not a charge, and is released within 3 business days of a clean return check. Photo ID is sighted at pickup or delivery.</p></div>
+    <label class="check" for="rules"><input type="checkbox" id="rules" data-d="rules"${dv('rules')?' checked':''}><span>I've read the bond and ID rules above.</span></label>
     <label class="check" for="a18"><input type="checkbox" id="a18" data-d="a18"${dv('a18')?' checked':''}><span>I'm 18 or over and will show photo ID at pickup or delivery.</span></label>
     <label class="check" for="terms"><input type="checkbox" id="terms" data-d="terms"${dv('terms')?' checked':''}><span>I accept the hire terms: bond, damage, late returns and cancellation.</span></label>
     ${sumHtml}
@@ -618,7 +624,8 @@ function drawerView(){const ref=S.open;const h=S.hires[ref];let req=null,uid=nul
       <dt>Pickup</dt><dd>${esc(fmtWhen(src.start))}</dd><dt>Return</dt><dd>${esc(fmtWhen(src.end))}</dd>
       <dt>Getting it</dt><dd>${src.fulfil==='pickup'?'Customer pickup':src.fulfil==='setup'?'Delivery + setup':'Delivery'}${src.suburb?` · ${esc(src.suburb)}`:''}</dd>
       ${src.eventType?`<dt>Event</dt><dd>${esc(src.eventType)}${src.guests?` · ${esc(src.guests)} guests`:''}</dd>`:''}
-      ${src.experience?`<dt>Experience</dt><dd>${esc(src.experience)}</dd>`:''}${src.venue?`<dt>Venue</dt><dd>${esc(src.venue)}</dd>`:''}
+      ${src.experience?`<dt>Experience</dt><dd>${esc(src.experience)}</dd>`:''}${src.venue||src.venueName?`<dt>Setting</dt><dd>${esc([src.venueName,src.venue].filter(Boolean).join(' · '))}</dd>`:''}
+      ${src.instagram?`<dt>Instagram</dt><dd>${esc(src.instagram)}</dd>`:''}${src.heard?`<dt>Heard via</dt><dd>${esc(src.heard)}</dd>`:''}
       ${src.notes?`<dt>Notes</dt><dd>${esc(src.notes)}</dd>`:''}
       ${details?`<dt>Address</dt><dd>${esc(details.addr)}</dd>${details.venue?`<dt>Venue address</dt><dd>${esc(details.venue)}</dd>`:''}<dt>Venue</dt><dd>${esc([details.io,details.power&&`power nearby: ${details.power}`,details.access].filter(Boolean).join(' · '))}</dd>`:''}
       ${h?.id?`<dt>ID sighted</dt><dd>${esc(h.id.type)} ending ${esc(h.id.last4)}</dd>`:''}
@@ -707,7 +714,7 @@ const A={};
 A.quote=async el=>{const ref=el.dataset.ref,uid=el.dataset.uid;const req=S.inbox[uid]?.requests?.[ref];if(!req)return;
   const est=estimate(req.lines,req.start,req.end,{fulfil:req.fulfil,zone:req.zone});const now=Date.now();
   const h={ref,uid,demo:uid==='demo'||undefined,status:'quoted',createdAt:req.createdAt||now,quotedAt:now,quoteExpires:now+st().quoteHours*H,
-    customer:req.customer,start:req.start,end:req.end,fulfil:req.fulfil,suburb:req.suburb||'',zone:req.zone||'',venue:req.venue||'',eventType:req.eventType||'',guests:req.guests||'',experience:req.experience||'',notes:req.notes||'',
+    customer:req.customer,start:req.start,end:req.end,fulfil:req.fulfil,suburb:req.suburb||'',zone:req.zone||'',venue:req.venue||'',venueName:req.venueName||'',instagram:req.instagram||'',heard:req.heard||'',eventType:req.eventType||'',guests:req.guests||'',experience:req.experience||'',notes:req.notes||'',
     lines:req.lines,rows:est.rows,gear:est.gear,delivery:est.delivery,setup:est.setup,discount:{amount:0,reason:''},deposit:est.deposit,bond:est.bond,bondStatus:'none',depositPaid:false,
     assigned:{},charges:[],faults:[],payments:[],log:[{t:now,by:S.uid,text:`Quote built: ${money(est.total)}, expires in ${st().quoteHours} h`}]};
   if(h.demo===undefined)delete h.demo;
@@ -765,15 +772,16 @@ async function sendRequest(){
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return toast('Enter a valid email address.',true);
   if(dv('fulfil')!=='pickup'&&!String(dv('suburb')).trim())return toast('Add the delivery suburb.',true);
   const club=Object.keys(S.cart).some(id=>S.catalog[id]?.club);if(club&&!dv('exp'))return toast('Tell us your experience with club gear.',true);
-  if(!dv('a18')||!dv('terms'))return toast('Tick both boxes to confirm you are 18+ and accept the hire terms.',true);
+  if(!dv('venue'))return toast('Tell us if the event is indoor or outdoor.',true);
+  if(!dv('rules')||!dv('a18')||!dv('terms'))return toast('Tick all three boxes: bond and ID rules, 18+, and the hire terms.',true);
   const est=estimate(S.cart,s,e,{fulfil:dv('fulfil'),zone:dv('zone')});const ref=genRef();
   const req={ref,createdAt:Date.now(),status:'received',start:s,end:e,lines:{...S.cart},rows:est.rows,
     estimate:{total:est.total,deposit:est.deposit,bond:est.bond,gear:est.gear,delivery:est.delivery,setup:est.setup},
     customer:{name,mobile:String(dv('mobile')).trim(),email},fulfil:dv('fulfil'),suburb:String(dv('suburb')).trim(),zone:dv('fulfil')==='pickup'?'':dv('zone'),
-    venue:dv('venue')||'',eventType:dv('event')||'',guests:dv('guests')||'',experience:club?dv('exp'):'',notes:String(dv('notes')).trim(),agreed:{adult:true,terms:true}};
+    venue:dv('venue')||'',venueName:String(dv('venuename')).trim(),instagram:String(dv('insta')).trim(),heard:dv('heard')||'',eventType:dv('event')||'',guests:dv('guests')||'',experience:club?dv('exp'):'',notes:String(dv('notes')).trim(),agreed:{adult:true,terms:true,rules:true}};
   const doc=S.db.doc('inbox/'+S.uid);const snap=await doc.get();
   if(snap.exists)await doc.update({requests:{[ref]:req},updatedAt:Date.now()});else await doc.set({requests:{[ref]:req},updatedAt:Date.now()});
-  S.sent=ref;S.cart={};S.step=1;for(const k of['notes','a18','terms','exp'])delete S.draft[k];
+  S.sent=ref;S.cart={};S.step=1;for(const k of['notes','a18','terms','rules','exp','venuename','heard'])delete S.draft[k];
 }
 
 /* demo hires: clearly marked, written only when staff press the button */
